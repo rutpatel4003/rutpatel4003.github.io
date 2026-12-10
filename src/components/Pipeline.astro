@@ -1,0 +1,114 @@
+---
+interface Step {
+  title: string;
+  detail?: string;
+}
+interface Props {
+  steps: Step[];
+  caption?: string;
+}
+const { steps, caption } = Astro.props;
+---
+
+<figure class="pipeline-wrap">
+  <ol class="pipeline-row">
+    {
+      steps.map((s, idx) => (
+        <li class="pipeline-step">
+          <div class="step-meta">
+            <span class="step-num">{String(idx + 1).padStart(2, '0')}</span>
+            {idx < steps.length - 1 && (
+              <span class="step-arrow" aria-hidden="true">
+                <span class="arrow-h">→</span>
+                <span class="arrow-v">↓</span>
+              </span>
+            )}
+          </div>
+          <div class="step-title">{s.title}</div>
+          {s.detail && <div class="step-detail">{s.detail}</div>}
+        </li>
+      ))
+    }
+  </ol>
+  {caption && <figcaption class="pipeline-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .pipeline-wrap {
+    margin: 1.8rem 0 2.2rem;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 0;
+  }
+
+  .pipeline-row {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 18px 20px;
+  }
+
+  .pipeline-step {
+    margin: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .step-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-3);
+  }
+
+  .step-title {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .step-detail {
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+
+  .arrow-v {
+    display: none;
+  }
+
+  .pipeline-caption {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.84rem;
+    color: var(--text-3);
+  }
+
+  @media (max-width: 640px) {
+    .pipeline-row {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .pipeline-step {
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .pipeline-step:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .arrow-h {
+      display: none;
+    }
+    .arrow-v {
+      display: inline;
+    }
+  }
+</style>

@@ -1,0 +1,44 @@
+---
+title: Trademark Visual Search
+tagline: A production service that flags look-alike trademarks across 100K+ images.
+summary: Self-supervised DINOv2 embeddings for fast candidate retrieval, OpenCV geometric matching to confirm look-alikes, served through REST APIs.
+order: 4
+tier: more
+context: Iolite Softwares · Work
+period: Jan - Jun 2025
+role: Backend & ML intern. I built the embedding and matching pipeline, the evaluation set and the REST service.
+tags: [PyTorch, DINOv2, OpenCV, REST APIs, Python]
+metrics:
+  - value: 100K+
+    label: Trademark images indexed
+  - value: 0.73 mAP
+    label: On a custom look-alike test set
+links: []
+---
+
+## The problem
+
+When a new trademark is filed, someone has to check whether it **looks too similar** to an existing mark. Doing that by eye across a collection of 100K+ images is slow and inconsistent, and text search doesn't work for logos.
+
+## Approach
+
+<Pipeline
+  steps={[
+    { title: 'Query mark', detail: 'Uploaded logo image' },
+    { title: 'DINOv2 embedding', detail: 'Self-supervised visual features' },
+    { title: 'Retrieve candidates', detail: 'Nearest neighbours over 100K+ marks' },
+    { title: 'Geometric matching', detail: 'OpenCV checks shared structure' },
+    { title: 'REST API', detail: 'Ranked look-alikes for reviewers' },
+  ]}
+/>
+
+- **Embeddings:** DINOv2's self-supervised features capture a mark's shape and layout, which suits logos better than text search.
+- **Geometric matching:** an OpenCV matching stage compares candidates geometrically before they are flagged.
+- **Evaluation:** retrieval quality was measured on a custom test set with **mean average precision (0.73)**, so changes could be compared objectively.
+- **Serving:** the service is exposed through backend REST APIs.
+
+## Why I include it
+
+This was computer vision **in production**: a measurable retrieval metric, a real workflow and an API other software depended on. In the same internship I also built a multi-stage LLM pipeline that turns plain-English questions into checked, executed SQL.
+
+<p class="attribution">Client data and images are proprietary, so this page describes the system without reproducing them.</p>

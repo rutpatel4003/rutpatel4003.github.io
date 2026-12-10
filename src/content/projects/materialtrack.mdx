@@ -1,0 +1,114 @@
+---
+title: MaterialTrack
+tagline: Where do point trackers lose the thread when cloth folds over itself, and does fixing it help a robot?
+summary: I built a simulated benchmark for folding cloth and straightening rope with exact point identities, compared three state-of-the-art trackers, fine-tuned CoTracker3, then tested whether better tracking changes manipulation outcomes.
+blurb: I built a simulated benchmark where every point on a cloth or rope keeps its identity, compared three trackers on it, and fine-tuned CoTracker3 to cope with folds (visibility F1 went from 0.82 to 0.90 on held-out folds). Then I checked whether that mattered on real video and in a robot task. Mostly it didn't, and the write-up explains why.
+order: 2
+tier: featured
+context: CSCI 645 Robot Manipulation · USC
+period: Fall 2026
+role: Individual research project. I built the simulation benchmark, the evaluation harness, the tracker adapters, the fine-tuning and the downstream robot experiments.
+tags: [PyTorch, CoTracker3, TAPIP3D, SpatialTrackerV2, NVIDIA Newton / Warp, RGB-D geometry]
+cover:
+  type: video
+  src: /media/materialtrack/tasks.mp4
+  poster: /media/materialtrack/tasks-poster.jpg
+  alt: Three simulated tasks (cloth folding, cloth smoothing and rope straightening) with tracked points drawn on the material.
+metrics:
+  - value: 45
+    label: Benchmark videos from 9 physical motions, with exact point identities
+  - value: 0.82 → 0.90
+    label: Visibility F1 on held-out folds after fine-tuning
+  - value: 3.58 → 3.29 px
+    label: Visible point error on held-out simulated motions
+links: []
+codeNote: Code will be public soon
+---
+
+## The question
+
+Follow one stitch on a towel while a robot folds it. When the edge passes over the stitch, it disappears, and when it comes back a tracker can easily **lock onto the wrong layer** of cloth. The prediction still lands on the towel, so it looks plausible, but it's following the wrong material.
+
+That matters for robots. Systems such as PointWorld use point tracks from video to **create training labels** for models that predict how cloth moves under an action. If the tracks quietly swap identity, the labels are wrong. I asked three questions:
+
+1. Where do pretrained trackers lose accuracy as cloth and rope deform?
+2. Does targeted fine-tuning improve tracking on held-out simulation **and** on real video?
+3. When tracks guide a controller or provide training labels, does better tracking change the outcome?
+
+## A benchmark with ground-truth identity
+
+Real video can't tell you which physical point is which after a fold. Simulation can. I used **NVIDIA Newton** (built on Warp) to simulate three tasks: cloth folding, cloth smoothing and rope straightening. The simulator keeps the **same mesh-vertex ID** on every point through the whole motion.
+
+<Pipeline
+  steps={[
+    { title: 'Simulate', detail: 'Newton cloth & rope, scripted pickers' },
+    { title: 'Project', detail: 'Vertex IDs into calibrated RGB-D cameras' },
+    { title: 'Label visibility', detail: 'Visible, occluded or out of frame from scene geometry' },
+    { title: 'Render variants', detail: '5 camera / texture / lighting views per motion' },
+    { title: 'Evaluate', detail: 'Trackers only see allowed inputs' },
+  ]}
+/>
+
+- **9 physical motions × 5 renders = 45 videos.** Each task has one motion for training, one for validation and one for the final test, and all five renders of a motion stay in the same split, so nothing leaks between them.
+- Reference trajectories and visibility labels are stored **separately from tracker inputs**, so a tracker can never see the answer.
+
+<Figure
+  src="/media/materialtrack/fold.mp4"
+  poster="/media/materialtrack/fold-poster.jpg"
+  video
+  alt="Simulated cloth fold with reference points overlaid."
+  caption="A simulated fold. A scripted picker lifts one edge, carries it over and releases it, hiding the points underneath."
+/>
+
+## Comparing trackers
+
+I ran **CoTracker3** (2D, plus a version lifted to 3D with the true depth), **TAPIP3D** and **SpatialTrackerV2** (both given RGB-D input) across the benchmark: 280 jobs and 120 scored method-view pairs, all without touching the test split.
+
+<Callout title="A quiet bug in SpatialTrackerV2">
+SpatialTrackerV2's first results looked fine, but the identity audit showed that some of my query points were being **dropped by a confidence filter and replaced with duplicate padding points**. The output had the right shape and looked plausible, but those were no longer the points I asked about. Setting the upstream `full_point` option fixed it. I kept the earlier runs, marked as excluded, as a record of the defect.
+</Callout>
+
+## Fine-tuning CoTracker3
+
+I fine-tuned CoTracker3 on the training motions with two variants, standard and occlusion-focused, under one shared budget of 12 GPU-hours. I chose the checkpoint using **validation data only**, then ran the held-out test once.
+
+| Held-out simulated test | Pretrained | Fine-tuned |
+|---|---:|---:|
+| Visible point error (px) ↓ | 3.58 | **3.29** |
+| Points within 8 px ↑ | 0.868 | **0.889** |
+| Visibility F1 ↑ | 0.818 | **0.903** |
+| Reappearance recovery ↑ | 0.436 | **0.546** |
+
+Most of the gain came from the **fold**, the task with the most self-occlusion, which is what the occlusion-focused variant targeted.
+
+<Figure
+  src="/media/materialtrack/fold-comparison.png"
+  alt="Side-by-side frames of pretrained and fine-tuned predictions versus reference points on a folded cloth."
+  caption="The same fold frame. Teal circles are the true points and orange dots are predictions; white lines show the error. The fine-tuned model's errors are shorter."
+/>
+
+## Real video, and the robot
+
+Simulation gains are only useful if they carry over to the real world. Mostly they didn't.
+
+- **Real video:** on six real DOT recordings of deformable objects, the fine-tuned model's error **rose** from 4.12 to 6.74 px. A later checkpoint trained with more varied simulated folds brought it back to 4.56 px, but **pretrained CoTracker3 still had the lowest error on real video**.
+- **Robot pick-and-lift:** the pretrained and fine-tuned trackers **tied**. Both lifted the target point 21.3 cm from the same start.
+- **Placement** depended on whether the controller accepted a usable grasp-point observation, not on small tracking differences.
+
+<Figure
+  src="/media/materialtrack/downstream.mp4"
+  poster="/media/materialtrack/downstream-poster.jpg"
+  video
+  alt="Paired pick-and-lift trials with pretrained and fine-tuned trackers, plus predicted versus actual point positions after the lift."
+  caption="Left: the same grasp rule and starting cloth with each tracker. Right: one-step motion forecasts from models trained on each tracker's labels, compared with the true motion."
+/>
+
+<Callout title="What I took away">
+Better tracking scores don't automatically mean better robot behavior. They have to be measured at the stage where the task actually succeeds or fails. For cloth, that's lowering and release, which is where I'd focus next. And a small simulated training set (three physical motions) is enough to see a real effect in simulation, but not to claim real-world transfer.
+</Callout>
+
+## What I'd do next
+
+- Evaluate full folds end to end, from grasp to release, instead of pick-and-lift only.
+- Mix in real deformable video during fine-tuning to close the sim-to-real gap.
+- Add more varied physical motions; correlated renders of the same motion only add so much.

@@ -1,0 +1,60 @@
+---
+title: SparseFusion3D
+tagline: Camera-LiDAR 3D object detection when the LiDAR gets sparse, and whether the camera can make up for it.
+summary: A controlled study of 3D detection under deliberate LiDAR sparsification on KITTI, built in phases with sparse-input and sparse-trained controls before any fusion claim.
+order: 5
+tier: more
+status: in-progress
+context: Personal research
+period: Sep 2026 - Present
+role: Solo project. Design, data pipeline, geometry and experiments.
+tags: [PyTorch, KITTI, LiDAR, Calibration, PointPillars, 3D detection]
+cover:
+  type: image
+  src: /media/sparsefusion/projection.jpg
+  alt: KITTI camera image with LiDAR points projected onto it and colored by depth.
+  light: true
+  credit: "Frames: KITTI (Geiger et al.), CC BY-NC-SA 3.0, with added LiDAR projection."
+  creditHref: https://creativecommons.org/licenses/by-nc-sa/3.0/
+ogImage: /media/materialtrack/tasks-poster.jpg
+links: []
+codeNote: Code will be public soon
+---
+
+## The question
+
+Cheaper vehicles and robots use **lower-resolution LiDAR**, and points thin out quickly with distance. How much does 3D detection degrade as the point cloud gets sparser, and **does adding camera features actually recover it**?
+
+A fusion model trained on sparse LiDAR can look better simply because it was **trained on sparse data**, not because the camera helped. So the study isolates each effect with controls.
+
+## Plan
+
+<Pipeline
+  steps={[
+    { title: 'Data & geometry', detail: 'KITTI ingestion, calibration, projection ✓' },
+    { title: 'LiDAR baseline', detail: 'PointPillars at full density' },
+    { title: 'Sparsify', detail: 'Controlled beam / point dropout' },
+    { title: 'Sparse-trained control', detail: 'Same model trained on sparse input' },
+    { title: 'Camera fusion', detail: 'Frozen image features, then robustness & runtime' },
+  ]}
+/>
+
+## Done so far (Phase 1)
+
+- KITTI object ingestion that accepts both the archive layout and the merged layout, plus a validated configuration.
+- Calibration parsing and **vectorized LiDAR-to-image projection**, with the column-vector KITTI matrices applied correctly to row-batched points.
+- Bird's-eye-view and camera-overlay diagnostics, so a flipped axis or constant offset would be obvious.
+- Synthetic unit tests for the readers, transforms, projection and Torch handoff.
+
+<Figure
+  src="/media/sparsefusion/bev.jpg"
+  alt="Bird's-eye view of a KITTI Velodyne LiDAR sweep, colored by reflectance."
+  caption="Bird's-eye view of the LiDAR sweep for the same frame as the cover image, in the Velodyne frame (x forward, y left)."
+  light
+/>
+
+I'll update this page as each phase lands.
+
+<p class="attribution">
+  Visualizations incorporate camera and LiDAR frames from the <a href="https://www.cvlibs.net/datasets/kitti/" target="_blank" rel="noopener noreferrer">KITTI Vision Benchmark Suite</a> (Geiger et al., CVPR 2012 / IJRR 2013) with added depth-projection and bird's-eye-view overlays for non-commercial research; derived visualizations are shared under <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 3.0</a>, and no endorsement by the KITTI authors is implied.
+</p>

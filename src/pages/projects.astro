@@ -1,0 +1,354 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Media from '../components/Media.astro';
+
+const all = (await getCollection('projects', ({ data }) => !data.draft)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+const categoryMap: Record<string, 'cv' | 'ai'> = {
+  mask2see: 'cv',
+  materialtrack: 'cv',
+  opensceneguard: 'cv',
+  sparsefusion3d: 'cv',
+  'visual-search': 'cv',
+  hybridoc: 'ai',
+  reachforge: 'ai',
+  'from-scratch': 'ai',
+};
+
+const cvCount = all.filter((p) => categoryMap[p.id] === 'cv').length;
+const aiCount = all.filter((p) => categoryMap[p.id] === 'ai').length;
+const hrefFor = (p: (typeof all)[number]) => p.data.external ?? `/work/${p.id}`;
+---
+
+<Base
+  title="Projects"
+  description="Computer vision, 3D perception, robotics, and applied AI systems built by Rut Patel."
+>
+  <section class="page-head">
+    <div class="container">
+      <p class="mono-label">Work Archive</p>
+      <h1>Projects</h1>
+      <p class="page-lead">
+        Perception pipelines, robotics tracking benchmarks, open-vocabulary 3D studies, and applied
+        AI systems, each documented with evaluation protocols and honest limitations.
+      </p>
+
+      <div class="tabs" role="group" aria-label="Filter projects by category">
+        <button type="button" class="tab active" data-filter="all">All ({all.length})</button>
+        <button type="button" class="tab" data-filter="cv">
+          Computer Vision &amp; 3D ({cvCount})
+        </button>
+        <button type="button" class="tab" data-filter="ai">
+          Applied AI &amp; Systems ({aiCount})
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="projects-wrap">
+    <div class="container">
+      <div class="projects-grid" id="projects-grid">
+        {
+          all.map((p) => {
+            const cat = categoryMap[p.id] ?? 'ai';
+            const isExt = Boolean(p.data.external);
+            return (
+              <article class="proj-item" data-cat={cat}>
+                {p.data.cover && (
+                  <div class="proj-media-col">
+                    <a
+                      class="proj-media"
+                      href={hrefFor(p)}
+                      target={isExt ? '_blank' : undefined}
+                      rel={isExt ? 'noopener noreferrer' : undefined}
+                      tabindex="-1"
+                      aria-hidden="true"
+                    >
+                      <Media {...p.data.cover} showCredit={false} />
+                    </a>
+                    {p.data.cover.credit && (
+                      <p class="proj-credit-line">
+                        {p.data.cover.creditHref ? (
+                          <a href={p.data.cover.creditHref} target="_blank" rel="noopener noreferrer">
+                            {p.data.cover.credit}
+                          </a>
+                        ) : (
+                          p.data.cover.credit
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div class="proj-body">
+                  <div class="proj-meta">
+                    <span>
+                      {p.data.context}
+                      {p.data.status === 'in-progress' && ' · In Progress'}
+                    </span>
+                    <span>{p.data.period}</span>
+                  </div>
+
+                  <h2 class="proj-title">
+                    <a
+                      href={hrefFor(p)}
+                      target={isExt ? '_blank' : undefined}
+                      rel={isExt ? 'noopener noreferrer' : undefined}
+                    >
+                      {p.data.title}
+                    </a>
+                  </h2>
+
+                  <p class="proj-desc">{p.data.summary}</p>
+
+                  {p.data.metrics.length > 0 && (
+                    <div class="proj-metrics">
+                      {p.data.metrics.slice(0, 2).map((m) => (
+                        <div class="pm-item">
+                          <span class="pm-val">{m.value}</span>
+                          <span class="pm-lbl">{m.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div class="proj-footer">
+                    <span class="proj-stack">{p.data.tags.slice(0, 4).join(' · ')}</span>
+                    <a
+                      class="proj-link"
+                      href={hrefFor(p)}
+                      target={isExt ? '_blank' : undefined}
+                      rel={isExt ? 'noopener noreferrer' : undefined}
+                    >
+                      {isExt ? 'GitHub ↗' : 'Case study →'}
+                    </a>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script is:inline>
+  (() => {
+    const tabs = document.querySelectorAll('[data-filter]');
+    const items = document.querySelectorAll('#projects-grid [data-cat]');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const val = tab.getAttribute('data-filter');
+        tabs.forEach((t) => t.classList.toggle('active', t === tab));
+        items.forEach((el) => {
+          const match = val === 'all' || el.getAttribute('data-cat') === val;
+          el.toggleAttribute('hidden', !match);
+        });
+      });
+    });
+  })();
+</script>
+
+<style>
+  .page-head {
+    padding: clamp(44px, 6vw, 80px) 0 0;
+  }
+
+  .page-head h1 {
+    font-size: clamp(2.1rem, 4vw, 3.2rem);
+    margin: 10px 0 14px;
+  }
+
+  .page-lead {
+    color: var(--text-2);
+    max-width: 62ch;
+    font-size: 1.04rem;
+    margin: 0 0 32px;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 24px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-3);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 8px 0 12px;
+    margin-bottom: -1px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .tab:hover {
+    color: var(--text);
+  }
+
+  .tab.active {
+    color: var(--text);
+    border-bottom-color: var(--text);
+  }
+
+  .projects-wrap {
+    padding: 40px 0 64px;
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 52px 44px;
+  }
+
+  .proj-item {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .proj-item[hidden] {
+    display: none;
+  }
+
+  .proj-media {
+    display: block;
+    transition: opacity 0.2s ease;
+  }
+
+  .proj-media:hover {
+    opacity: 0.92;
+  }
+
+  .proj-credit-line {
+    margin: 7px 0 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-3);
+  }
+
+  .proj-credit-line a {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .proj-credit-line a:hover {
+    color: var(--text-2);
+    border-bottom-color: var(--text-2);
+  }
+
+  .proj-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+
+  .proj-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  .proj-title {
+    font-size: 1.45rem;
+    font-weight: 600;
+  }
+
+  .proj-title a:hover {
+    color: var(--text-2);
+  }
+
+  .proj-desc {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 0.95rem;
+    line-height: 1.62;
+  }
+
+  .proj-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .pm-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pm-val {
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .pm-lbl {
+    font-size: 0.78rem;
+    color: var(--text-3);
+    line-height: 1.35;
+  }
+
+  .proj-footer {
+    margin-top: auto;
+    padding-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+  }
+
+  .proj-stack {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+
+  .proj-link {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .proj-link:hover {
+    opacity: 0.72;
+  }
+
+  @media (max-width: 860px) {
+    .projects-grid {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+  }
+</style>

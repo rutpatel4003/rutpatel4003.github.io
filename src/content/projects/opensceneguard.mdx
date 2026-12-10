@@ -1,0 +1,100 @@
+---
+title: OpenSceneGuard
+tagline: Can a small model learn to combine many camera views of an object better than averaging them, while still recognizing categories it never saw in training?
+summary: A controlled study of multi-view fusion for open-vocabulary 3D object recognition on ScanNet. Learned fusion beats every fixed rule by 23+ points on trained categories, but it fails on new ones, and I show why.
+blurb: An end-to-end 3D object-recognition pipeline on ScanNet combining multiple camera views of indoor scenes with frozen SigLIP 2 features so objects match any text label. Learned fusion raised known-object accuracy by +23 points over the best of 7 fixed fusion rules (77.9% vs. 54.4% on 1,827 objects), while SAM 2.1 mask tests across 209 rooms showed plain averaging still wins on unseen categories (0.118 vs. 0.001 AP).
+order: 3
+tier: featured
+context: CSCI 566 Deep Learning · USC
+period: Sep 2026 - Dec 2026
+role: "Team of 5 (CSCI 566). I led the project and built most of the end-to-end implementation: ScanNet data pipeline, calibrated projection, learned fusion models, SAM 2.1 mask track, training, and locked evaluation suite (198 unit tests)."
+tags: [PyTorch, SigLIP 2, SAM 2.1, Transformers, ScanNet, RGB-D geometry]
+cover:
+  type: image
+  src: /media/opensceneguard/fig_h1_accuracy.svg
+  alt: Chart of base-class accuracy. Three learned fusion models score 77.7 to 78.6 percent; the best of seven fixed rules scores 54.4 percent.
+  light: true
+ogImage: /media/opensceneguard/fig_h1_accuracy.png
+metrics:
+  - value: +23 pts
+    label: Known-object accuracy vs. best of 7 fixed rules (77.9% vs 54.4%)
+  - value: 0.118 vs 0.001
+    label: Unseen-class AP on 209 rooms with SAM 2.1 masks (averaging vs learned)
+  - value: 198 tests
+    label: Locked one-time evaluation across 3 repeat runs & scene bootstrap
+links: []
+codeNote: Private repository; available on request
+---
+
+## The question
+
+A robot moving through a room sees the same chair many times. One frame shows the seat clearly, another catches only an edge, and a third is mostly the table in front of it. Open-vocabulary 3D systems embed each view with a frozen vision-language model, **fuse** the views into one feature, and match it against text for whatever labels the user asks about.
+
+That fusion step is usually just an **average**. If a few bad views pull the average toward the wrong class, the label is wrong however good the encoder is. OpenSceneGuard isolates that step and asks whether it can be learned.
+
+## The setup
+
+<Pipeline
+  steps={[
+    { title: 'ScanNet RGB-D', detail: 'Annotated 3D objects in real rooms' },
+    { title: 'Project & crop', detail: 'Calibrated, depth-consistent crops per view' },
+    { title: 'Embed once', detail: 'Frozen SigLIP 2 image encoder, cached' },
+    { title: 'Fuse views', detail: '7 fixed rules vs. learned set models' },
+    { title: 'Match text', detail: 'Any label list, chosen at test time' },
+  ]}
+  caption="Every method receives exactly the same cached features, so any difference comes from fusion alone."
+/>
+
+Only a small fusion model is trained, on 64 base categories, and its output is matched against text, so the label list can change at test time. **Before running anything we fixed three hypotheses, each with a control that could refute it.**
+
+## Results
+
+### H1: learned fusion beats fixed rules (partly supported)
+
+| Fusion method (K = 4 views) | Base-class accuracy |
+|---|---:|
+| Best of 7 fixed rules (visibility-weighted) | 54.4% |
+| Set Transformer | 77.7 ± 0.5% |
+| OSG one-pass (ours) | 77.9 ± 0.7% |
+| AttSets | 78.6 ± 0.5% |
+
+Learned fusion wins by **more than 23 points**. But our model is **statistically indistinguishable** from two existing learned baselines, so this is a result about learned fusion in general, not about our architecture.
+
+### H2: a second "reliability" pass helps (not supported)
+
+We added a second pass that down-weights views that disagree with the first-pass consensus. On clean views it changed accuracy by **less than 0.3 points**. Under injected wrong-object views it looked more robust, but a **control that gives each score to the wrong view** was just as robust, so the reliability scores weren't what helped.
+
+<Figure
+  src="/media/opensceneguard/fig_h2_corruption.svg"
+  alt="Accuracy versus number of corrupted views for four model variants, with paired difference intervals that mostly include zero."
+  caption="Accuracy as views are corrupted (left), and paired differences with 95% scene-bootstrap intervals (right). The learned-reliability model (D) is no better than its shuffled-score control (C)."
+  light
+/>
+
+### H3: learning to abstain (not supported)
+
+A head trained to say "none of these labels" when the right one is missing beat three of four standard confidence baselines, but **not entropy consistently**, and it was at chance on unseen categories.
+
+### The trade-off: learned fusion forgets the open vocabulary
+
+Finally we replaced the annotated objects with **SAM 2.1 proposals**, as a real system would. Across all 209 development scans, **plain mean pooling beat every learned model**:
+
+<Figure
+  src="/media/opensceneguard/fig_track2_base_novel_ap.svg"
+  alt="Bar chart: mean pooling has the best overall and novel-category AP; learned models are slightly better on base categories but near zero on novel ones."
+  caption="Average precision with SAM 2.1 proposals. Learned fusion gains a little on trained (base) categories but drops to about 0.001 AP on unseen (novel) ones, while mean pooling keeps 0.118."
+  light
+/>
+
+<Callout title="What I take from it">
+Learned fusion improves the categories it was trained on and **erases the open-vocabulary ability** that made the frozen encoder useful in the first place. For an open-vocabulary system, the "dumb" average is a stronger baseline than it looks. Proposal quality also limits every method: even with perfect labels, the AP ceiling is 0.195.
+</Callout>
+
+## How we kept the numbers clean
+
+- **Camera audit.** Midway through, primary-source evidence and our own geometric checks showed the camera model we had assumed for ScanNet was wrong. We **quarantined every affected artifact**, corrected the camera contract, rebuilt the caches and re-ran the experiments rather than patching numbers.
+- **One-shot evaluation.** Final evaluation runs through a gated command that refuses to run twice. Methods, checkpoints and thresholds were frozen before any metric was computed.
+- **Reproducibility.** Configs and artifacts are hash-bound, there are 198 CPU tests, and every learned model has 3 seeds with scene-level bootstrap intervals.
+- **Hardware limits.** One proposal method exceeded the RTX 3090 memory ceiling we set in advance, and the backup failed visual QA. We documented both and moved to SAM 2.1 under the same rules.
+
+<p class="attribution">All conclusions are from internal development scans, not the official ScanNet200 benchmark. Figures are our own plots; no ScanNet imagery is reproduced here.</p>

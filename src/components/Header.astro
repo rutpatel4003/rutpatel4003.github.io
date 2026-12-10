@@ -1,0 +1,182 @@
+---
+import { site, nav } from '../data/site';
+const path = Astro.url.pathname;
+
+const isCurrent = (href: string) => {
+  if (href === '/') return path === '/';
+  if (href === '/projects') return path.startsWith('/projects') || path.startsWith('/work');
+  return path.startsWith(href);
+};
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/">{site.name}</a>
+
+    <nav class="desktop-nav" aria-label="Main navigation">
+      {
+        nav.map((item) => (
+          <a class:list={['nav-link', { active: isCurrent(item.href) }]} href={item.href}>
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="header-right">
+      <a class="resume-link" href={site.resume} target="_blank" rel="noopener noreferrer">Resume ↗</a>
+      <button
+        type="button"
+        class="menu-toggle"
+        aria-label="Toggle menu"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+      >
+        Menu
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-nav" class="mobile-nav" hidden>
+    <div class="container mobile-nav-inner">
+      {
+        nav.map((item) => (
+          <a class:list={['mobile-link', { active: isCurrent(item.href) }]} href={item.href}>
+            {item.label}
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  (() => {
+    const toggle = document.querySelector('.menu-toggle');
+    const drawer = document.getElementById('mobile-nav');
+    if (!toggle || !drawer) return;
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!open));
+      drawer.hidden = open;
+    });
+  })();
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(5, 5, 7, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .header-inner {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .brand {
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .nav-link {
+    font-size: 0.9rem;
+    color: var(--text-3);
+    padding: 4px 0;
+    border-bottom: 1px solid transparent;
+  }
+
+  .nav-link:hover {
+    color: var(--text);
+  }
+
+  .nav-link.active {
+    color: var(--text);
+    border-bottom-color: var(--text);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.88rem;
+  }
+
+  .resume-link {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text);
+    padding: 8px 13px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+  }
+
+  .resume-link:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .menu-toggle {
+    display: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 8px 13px;
+    min-height: 38px;
+    cursor: pointer;
+  }
+
+  .mobile-nav {
+    border-top: 1px solid var(--border-subtle);
+    background: #050507;
+    padding: 12px 0 20px;
+  }
+
+  .mobile-nav-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mobile-link {
+    font-size: 1.04rem;
+    color: var(--text-2);
+    padding: 11px 0;
+  }
+
+  .mobile-link.active {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  @media (max-width: 780px) {
+    .desktop-nav {
+      display: none;
+    }
+    .menu-toggle {
+      display: inline-block;
+    }
+  }
+</style>

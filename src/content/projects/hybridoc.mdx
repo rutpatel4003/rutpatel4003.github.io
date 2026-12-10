@@ -1,0 +1,41 @@
+---
+title: HybriDoc
+tagline: A private, local assistant that answers questions from your PDFs, including tables, on a 6 GB consumer GPU.
+summary: Multimodal RAG with three-lane hybrid retrieval, rank fusion and reranking, 4/5-bit quantized local models and an LLM-as-judge evaluation suite.
+order: 6
+tier: more
+context: Personal project
+period: Dec 2025 - Feb 2026
+role: Solo project. Architecture, retrieval, quantization, evaluation and UI.
+tags: [Python, PyTorch, Qdrant, llama.cpp, LangChain, Docling, Qwen3-VL]
+metrics:
+  - value: 80%+
+    label: Hit rate on 70+ multi-domain test questions
+  - value: 85-95%
+    label: Answer faithfulness (LLM-as-judge)
+  - value: 5.9 GB
+    label: 4.5B parameters after 4/5-bit quantization
+links:
+  - label: Code on GitHub
+    href: https://github.com/rutpatel4003/hybridoc
+---
+
+## The problem
+
+Cloud document assistants send your files to someone else's servers and charge per query. I wanted one that runs **entirely on a consumer GPU** with **no API costs** and still handles the hard part of real PDFs: **tables**.
+
+## Approach
+
+<Pipeline
+  steps={[
+    { title: 'Parse', detail: 'Docling + OCR; tables read by Qwen3-VL' },
+    { title: 'Index', detail: 'Dense vectors (Qdrant) + BM25 + table lane' },
+    { title: 'Retrieve', detail: 'Three lanes merged with rank fusion' },
+    { title: 'Rerank', detail: 'Jina reranker' },
+    { title: 'Answer', detail: 'Quantized local Qwen3 LLM' },
+  ]}
+/>
+
+- **Hybrid retrieval:** semantic search misses exact terms and keyword search misses paraphrases. Three lanes (dense, BM25 and a table-aware lane) merged with **reciprocal rank fusion** find the right passage **80%+** of the time on 70+ test questions.
+- **Fits on 6 GB:** 4.5B parameters of model weights compressed to **5.9 GB** with NF4 and Q5 quantization, answering in **under 15 s** end to end.
+- **Measured, not eyeballed:** an evaluation suite and unit tests score retrieval (Recall@5, MRR), and a local LLM judge checks answers for hallucination. Answers stayed **85-95% faithful** to the source documents.

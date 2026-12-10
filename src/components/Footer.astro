@@ -1,0 +1,92 @@
+---
+import { site } from '../data/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-left">
+      <div class="footer-title">{site.name}</div>
+      <div class="footer-meta">{site.location} · © {year}</div>
+    </div>
+
+    <div class="footer-right">
+      <button type="button" class="email-copy-btn" data-copy-email={site.email} title="Click to copy email">
+        <span data-copy-label>{site.email}</span>
+      </button>
+      <span class="sep" aria-hidden="true">/</span>
+      <a href={site.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={site.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border-subtle);
+    padding: 36px 0 44px;
+    margin-top: 48px;
+  }
+
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 32px;
+    font-size: 0.88rem;
+  }
+
+  .footer-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .footer-title {
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .footer-meta {
+    color: var(--text-3);
+  }
+
+  .footer-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    color: var(--text-2);
+  }
+
+  .footer-right a {
+    padding: 4px 0;
+  }
+
+  .footer-right a:hover {
+    color: var(--text);
+  }
+
+  .email-copy-btn {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-2);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 4px 0;
+    cursor: pointer;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .email-copy-btn:hover {
+    color: var(--text);
+    border-bottom-color: var(--text);
+  }
+
+  .sep {
+    color: var(--border-strong);
+  }
+</style>

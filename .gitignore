@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.claude/
+PORTFOLIO_PLAN.md
+.env
+.env.*
+.DS_Store
+Thumbs.db

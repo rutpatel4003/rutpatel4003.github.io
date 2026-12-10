@@ -1,0 +1,362 @@
+---
+import Base from '../layouts/Base.astro';
+import { experience, skillGroups, education, achievements } from '../data/site';
+---
+
+<Base
+  title="Experience"
+  description="Software engineering, data engineering, and computer vision research experience of Rut Patel."
+>
+  <section class="page-head">
+    <div class="container">
+      <p class="mono-label">Career &amp; Toolkit</p>
+      <h1>Experience</h1>
+      <p class="page-lead">
+        Backend, cloud data, and applied ML internships alongside computer vision research at USC.
+      </p>
+    </div>
+  </section>
+
+  <!-- WORK & RESEARCH -->
+  <section class="exp-section">
+    <div class="container">
+      <h2 class="sub-heading">Work &amp; Research</h2>
+      <ol class="exp-list">
+        {
+          experience.map((job) => (
+            <li class="exp-row">
+              <div class="exp-left">
+                <div class="exp-period">{job.period}</div>
+                <div class="exp-org">{job.org}</div>
+                <div class="exp-place">{job.place}</div>
+              </div>
+
+              <div class="exp-right">
+                <h3 class="exp-role">{job.role}</h3>
+                {job.highlights && job.highlights.length > 0 ? (
+                  <ul class="exp-bullets">
+                    {job.highlights.map((b) => (
+                      <li>{b}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p class="exp-summary">{job.summary}</p>
+                )}
+                <div class="exp-tags">{job.tags.join(' · ')}</div>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- TECHNICAL SKILLS -->
+  <section class="skills-section">
+    <div class="container">
+      <h2 class="sub-heading">Technical Skills</h2>
+      <div class="skills-grid">
+        {
+          skillGroups.map((group) => (
+            <div class="skill-col">
+              <h3>{group.title}</h3>
+              <ul>
+                {group.items.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- EDUCATION & LEADERSHIP -->
+  <section class="edu-section">
+    <div class="container two-col">
+      <div>
+        <div class="sub-bar">
+          <h2 class="sub-heading">Education</h2>
+          <a class="small-link" href="/about">USC coursework →</a>
+        </div>
+        <div class="stack-list">
+          {
+            education.map((edu) => (
+              <div class="stack-row">
+                <div class="stack-top">
+                  <strong>{edu.school}</strong>
+                  <span class="mono-dim">{edu.period}</span>
+                </div>
+                <div class="stack-mid">{edu.degree}</div>
+                <div class="mono-dim">
+                  {edu.detail} · {edu.location}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <div>
+        <div class="sub-bar">
+          <h2 class="sub-heading">Leadership &amp; Honors</h2>
+        </div>
+        <div class="stack-list">
+          {
+            achievements.map((ach) => (
+              <div class="stack-row">
+                <div class="stack-top">
+                  <strong>{ach.title}</strong>
+                  <span class="mono-dim">{ach.meta}</span>
+                </div>
+                <p class="stack-desc">{ach.detail}</p>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-head {
+    padding: clamp(44px, 6vw, 80px) 0 36px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 32px;
+  }
+
+  .page-head h1 {
+    font-size: clamp(2.1rem, 4vw, 3.2rem);
+    margin: 10px 0 12px;
+  }
+
+  .page-lead {
+    color: var(--text-2);
+    max-width: 58ch;
+    font-size: 1.04rem;
+    margin: 0;
+  }
+
+  .exp-section,
+  .skills-section,
+  .edu-section {
+    padding: clamp(40px, 5vw, 64px) 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .edu-section {
+    border-bottom: 0;
+  }
+
+  .sub-heading {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 24px;
+  }
+
+  .sub-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .sub-bar .sub-heading {
+    margin-bottom: 0;
+  }
+
+  .small-link {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  .small-link:hover {
+    color: var(--text);
+  }
+
+  .exp-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .exp-row {
+    display: grid;
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    gap: 16px 48px;
+    padding: 28px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .exp-row:first-child {
+    border-top: 1px solid var(--border);
+  }
+
+  .exp-period {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-3);
+    margin-bottom: 6px;
+  }
+
+  .exp-org {
+    font-size: 1.04rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .exp-place {
+    font-size: 0.88rem;
+    color: var(--text-3);
+    margin-top: 2px;
+  }
+
+  .exp-role {
+    font-size: 1.18rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .exp-bullets {
+    margin: 0 0 14px;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--text-2);
+    font-size: 0.95rem;
+    line-height: 1.62;
+  }
+
+  .exp-bullets li::marker {
+    color: var(--text-3);
+  }
+
+  .exp-summary {
+    margin: 0 0 12px;
+    color: var(--text-2);
+    font-size: 0.96rem;
+  }
+
+  .exp-tags {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  /* SKILLS */
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px 36px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .skill-col h3 {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-3);
+    margin-bottom: 14px;
+  }
+
+  .skill-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 0.93rem;
+    color: var(--text-2);
+  }
+
+  /* EDUCATION & LEADERSHIP */
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 56px;
+  }
+
+  .stack-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stack-row {
+    padding: 18px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .stack-row:first-child {
+    border-top: 1px solid var(--border);
+  }
+
+  .stack-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .stack-top strong {
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .stack-mid {
+    font-size: 0.94rem;
+    color: var(--text-2);
+    margin-bottom: 6px;
+  }
+
+  .stack-desc {
+    margin: 6px 0 0;
+    font-size: 0.92rem;
+    color: var(--text-2);
+    line-height: 1.58;
+  }
+
+  .mono-dim {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  @media (max-width: 960px) {
+    .skills-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .two-col {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .exp-row {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .skills-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

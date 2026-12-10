@@ -1,0 +1,148 @@
+---
+interface Props {
+  type: 'video' | 'image';
+  src: string;
+  poster?: string;
+  alt: string;
+  light?: boolean;
+  credit?: string;
+  creditHref?: string;
+  showCredit?: boolean;
+  eager?: boolean;
+  zoomable?: boolean;
+}
+
+const {
+  type,
+  src,
+  poster,
+  alt,
+  light = false,
+  credit,
+  creditHref,
+  showCredit = true,
+  eager = false,
+  zoomable = false,
+} = Astro.props;
+---
+
+<div class="media-wrap">
+  <div class:list={['media-frame', { 'is-light': light }]}>
+    {
+      type === 'video' ? (
+        <video
+          src={src}
+          poster={poster}
+          autoplay
+          muted
+          loop
+          playsinline
+          preload={eager ? 'auto' : 'metadata'}
+          aria-label={alt}
+        />
+      ) : zoomable ? (
+        <button
+          type="button"
+          class="zoom-trigger"
+          data-lightbox-src={src}
+          data-lightbox-alt={alt}
+          data-lightbox-light={light ? 'true' : 'false'}
+          aria-label={`Inspect ${alt} at full size`}
+        >
+          <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+          <span class="zoom-badge">Expand ↗</span>
+        </button>
+      ) : (
+        <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      )
+    }
+  </div>
+  {
+    showCredit && credit && (
+      <div class="media-credit">
+        {creditHref ? (
+          <a href={creditHref} target="_blank" rel="noopener noreferrer">
+            {credit}
+          </a>
+        ) : (
+          <span>{credit}</span>
+        )}
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .media-wrap {
+    width: 100%;
+  }
+
+  .media-frame {
+    position: relative;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #08080b;
+    border: 1px solid var(--border);
+  }
+
+  .media-frame.is-light {
+    background: var(--plate-light);
+    padding: 14px;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .media-frame video,
+  .media-frame img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .media-credit {
+    margin-top: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-3);
+  }
+
+  .media-credit a {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .media-credit a:hover {
+    color: var(--text-2);
+    border-bottom-color: var(--text-2);
+  }
+
+  .zoom-trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+  }
+
+  .zoom-badge {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: rgba(5, 5, 7, 0.86);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    opacity: 0;
+    transition: opacity 0.16s ease;
+    pointer-events: none;
+  }
+
+  .zoom-trigger:hover .zoom-badge,
+  .zoom-trigger:focus-visible .zoom-badge {
+    opacity: 1;
+  }
+</style>

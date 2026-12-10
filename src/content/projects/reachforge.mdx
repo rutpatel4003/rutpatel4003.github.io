@@ -1,0 +1,35 @@
+---
+title: ReachForge
+tagline: A multi-agent copilot that researches a company and drafts cited, fact-checked outreach messages, running on a local model.
+summary: LangGraph agents for scraping, contact extraction, drafting and guardrails, with a small CRM for follow-ups. Dockerized, tested and run in CI.
+order: 7
+tier: more
+context: Personal project
+period: 2026
+role: Solo project. Agent design, guardrails, scraping, CRM and deployment.
+tags: [Python, LangGraph, Ollama, Playwright, SQLite, Docker, GitHub Actions]
+links:
+  - label: Code on GitHub
+    href: https://github.com/rutpatel4003/reachforge
+---
+
+## The problem
+
+Generic, made-up cold emails get ignored. A useful outreach message has to be **specific to the company and true**. I built a tool that does the research and drafting but **refuses to make things up**.
+
+## How it works
+
+<Pipeline
+  steps={[
+    { title: 'Research', detail: 'Playwright + BeautifulSoup scrape the company site' },
+    { title: 'Extract', detail: 'Recruiter / hiring-manager contacts' },
+    { title: 'Draft', detail: '3 message variants grounded in your resume' },
+    { title: 'Guardrails', detail: 'Fact-check, tone, length, citations' },
+    { title: 'Track', detail: 'SQLite CRM, follow-ups, reply classification' },
+  ]}
+/>
+
+- **Multi-agent workflow:** LangGraph coordinates the research, extraction, drafting and review agents.
+- **Guardrails that score drafts:** every draft is fact-checked, must cite at least two sources, stays under 200 words and is flagged for generic phrases. Drafts scoring 90%+ are approved, 60-89% are retried and lower scores are rejected.
+- **Runs locally:** Qwen 3 4B through Ollama, so personal resume data never leaves the machine.
+- **Engineered like a product:** Docker setup, pytest suite and a GitHub Actions CI workflow.

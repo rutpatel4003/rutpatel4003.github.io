@@ -1,0 +1,117 @@
+---
+title: Mask2See
+tagline: A camera-only perception pipeline for driving that labels every pixel, estimates each object's distance in metres and keeps a stable ID on it over time.
+summary: Panoptic segmentation, metric depth trained only on simulated data, and multi-object tracking, joined into one pipeline that turns camera frames into a list of objects with distances and identities.
+blurb: A single-camera pipeline for street scenes. Mask2Former handles panoptic segmentation (63.8 PQ at the final epoch on Cityscapes, up from 62.9 pretrained), a depth model I fine-tuned only on simulated data cuts depth error on real KITTI roads by 12.7%, and a tracker keeps IDs on cars and people. The part I find most interesting is that real-world accuracy peaked around epoch 10 while the simulated loss kept falling.
+order: 1
+tier: featured
+context: Personal project
+period: Aug 2026 - Nov 2026
+role: Solo project. I designed the pipeline, trained and evaluated every model, wrote the evaluation protocol and built the integration.
+tags: [PyTorch, Mask2Former, Depth Anything V2, ByteTrack, OpenCV, Cityscapes, KITTI]
+cover:
+  type: video
+  src: /media/mask2see/pipeline-demo.mp4
+  poster: /media/mask2see/pipeline-poster.jpg
+  alt: KITTI street scene with tracked cars and people, each labeled with an ID and distance in metres.
+  credit: "Frames: KITTI (Geiger et al.), CC BY-NC-SA 3.0, with added overlays."
+  creditHref: https://creativecommons.org/licenses/by-nc-sa/3.0/
+ogImage: /media/mask2see/transfer-curve.png
+metrics:
+  - value: 63.8 PQ
+    label: Final-epoch panoptic quality on Cityscapes val (64.1 best val, vs 62.9 pretrained)
+  - value: −12.7%
+    label: Depth RMSE on 1,000 real KITTI images (5.26 → 4.59 m)
+  - value: 11 / 13
+    label: Held-out KITTI drives where depth error improved
+links: []
+codeNote: Code will be public soon
+---
+
+## The question
+
+A self-driving stack needs more than "there is a car". It needs **which pixels are the car, how far away it is in metres, and whether it is the same car as in the last frame.** I wanted to build that from a single camera, and to answer one research question along the way:
+
+> Can a depth model trained **only on simulated driving data** produce better metric depth on **real** roads?
+
+Real metric-depth labels come from expensive LiDAR. Simulated labels are free. If simulated-only training transfers, that's a cheap way to improve a perception system.
+
+## The pipeline
+
+<Pipeline
+  steps={[
+    { title: 'Camera frame', detail: 'KITTI / Cityscapes street images' },
+    { title: 'Panoptic segmentation', detail: 'Mask2Former (Swin-T), 19 classes + instances' },
+    { title: 'Metric depth', detail: 'Depth Anything V2 (ViT-S), fine-tuned on simulated data' },
+    { title: 'Per-object distance', detail: 'Robust depth over each instance mask' },
+    { title: 'Tracking', detail: 'Class-aware ByteTrack, stable IDs' },
+  ]}
+  caption="Each stage saves its outputs, so a later stage can be re-run without recomputing the earlier ones."
+/>
+
+### Stage 1: panoptic segmentation
+
+I adapted Mask2Former with a Swin-T backbone to Cityscapes, so it labels every pixel as one of 19 classes and separates individual cars and people. Along the way I fixed the training recipe: crop-based augmentation that matches the paper, correct cosine schedule stepping, gradient clipping, and evaluation on **all 500** validation images rather than a subset.
+
+| Checkpoint (Cityscapes val, 500 images) | PQ ↑ | SQ | RQ | Things | Stuff |
+|---|---:|---:|---:|---:|---:|
+| Pretrained Hugging Face baseline | 62.9 | 81.2 | 76.4 | 54.7 | 68.8 |
+| **Mine, epoch 105 (final epoch, unselected)** | **63.8** | **81.6** | **77.3** | **55.6** | **69.7** |
+| Mine, epoch 100 (`best.pt`, chosen on val PQ) | 64.1 | 81.6 | 77.6 | 55.8 | 70.1 |
+
+The published reference result for this configuration is 63.9 PQ. My unselected final-epoch checkpoint reaches **63.8 PQ** (+0.9 over the Hugging Face pretrained checkpoint), while `best.pt` reaches **64.1 PQ** (reported separately with the caveat that it was selected by validation PQ on the same split it is scored on).
+
+### Stage 2: metric depth from simulated data only
+
+I started from the Depth Anything V2 Small encoder and trained the metric head and encoder on **19,559 simulated Virtual KITTI 2 images** for a fixed 40-epoch schedule. It saw **no real depth labels**. I then evaluated it on 1,000 real KITTI images against the officially released checkpoint.
+
+| Checkpoint | AbsRel ↓ | RMSE (m) ↓ | δ1 ↑ |
+|---|---:|---:|---:|
+| Released baseline | 0.132 | 5.26 | 0.806 |
+| **Mine, epoch 40 (chosen in advance)** | **0.120** | **4.59** | **0.845** |
+
+That's **12.7% lower RMSE, 9.3% lower relative error and +3.9 points of δ1**. I didn't want one headline number to hide problems, so I checked further:
+
+- **Per drive:** relative error improved on **11 of 13 drives** and 749 of 1,000 frames. A bootstrap over whole drives (10,000 resamples) gave intervals favorable on every metric.
+- **Data overlap:** one KITTI drive resembles a trajectory that Virtual KITTI clones. Excluding it, the gain still holds on the remaining 749 frames.
+- **By distance:** the baseline's error grows sharply beyond 20 m, so I report results by distance range rather than only overall.
+
+<Figure
+  src="/media/mask2see/depth-qualitative.jpg"
+  alt="RGB input, ground truth and depth maps from the released baseline and my checkpoints, with error maps below."
+  caption="A frame from a drive with no simulated twin. Top row: input and predicted depth maps. Bottom row: KITTI LiDAR ground truth and absolute error maps (darker is better)."
+  light
+  wide
+/>
+
+### Real-world accuracy peaks early
+
+Simulated training loss kept falling for all 40 epochs, but **real-world accuracy peaked around epochs 5-10** and then got worse. The model gradually specializes to the simulator.
+
+<Figure
+  src="/media/mask2see/transfer-curve.png"
+  alt="Three line charts of AbsRel, RMSE and delta-1 on real KITTI across checkpoint epochs 5 to 40, with the best values at epochs 5 to 10."
+  caption="Accuracy on real KITTI for every saved checkpoint. Epochs 5 and 10 score best, but I picked them after looking at KITTI, so I report them only as diagnostics."
+  light
+  wide
+/>
+
+<Callout title="Why I still report epoch 40">
+Earlier checkpoints score better on KITTI (epoch 5 has the lowest RMSE at 4.28 m, epoch 10 the lowest relative error at 0.108), but I only know that because I looked at the KITTI results. Choosing it would quietly turn the test set into a validation set. I fixed the 40-epoch schedule before evaluation, so epoch 40 stays the main result and the earlier checkpoints are labeled as diagnostics. The practical lesson for sim-to-real work: hold out a small real validation set for early stopping.
+</Callout>
+
+### Stage 3: from pixels to objects
+
+The final stage aligns the segmentation masks and the depth map at full resolution and computes a **robust distance for each object** from the depth of its visible surface, rather than a single pixel. A class-aware ByteTrack tracker then gives each car and person a **consistent ID across frames**. To fit on a single GPU, the pipeline runs inference in two passes and stores masks as compact run-length encoding.
+
+The video at the top is the end-to-end integration demo on a KITTI tracking sequence. **Tracking accuracy metrics (KITTI MOTS) are in progress**, so I'm not claiming a tracking score yet.
+
+## What I'd do next
+
+- Finish the KITTI MOTS evaluation with standard tracking metrics.
+- Use depth inside the tracker for association, not just as a label.
+- Hold out a small amount of real data for checkpoint selection, given the early peak.
+
+<p class="attribution">
+  Visualizations incorporate frames from the <a href="https://www.cvlibs.net/datasets/kitti/" target="_blank" rel="noopener noreferrer">KITTI Vision Benchmark Suite</a> (Geiger et al., CVPR 2012 / IJRR 2013) with added segmentation, depth, and tracking overlays for non-commercial research; derived visualizations are shared under <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 3.0</a>, and no endorsement by the KITTI authors is implied. Panoptic metrics evaluated on the <a href="https://www.cityscapes-dataset.com/" target="_blank" rel="noopener noreferrer">Cityscapes</a> dataset (Cordts et al., CVPR 2016); no Cityscapes imagery is reproduced here.
+</p>

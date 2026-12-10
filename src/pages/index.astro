@@ -1,0 +1,475 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Media from '../components/Media.astro';
+import { site, headlineStats } from '../data/site';
+
+const all = (await getCollection('projects', ({ data }) => !data.draft)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const featured = all.filter((p) => p.data.tier === 'featured');
+const hrefFor = (p: (typeof all)[number]) => p.data.external ?? `/work/${p.id}`;
+---
+
+<Base>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container">
+      <p class="hero-kicker">{site.graduation} · {site.location}</p>
+      <h1 class="hero-title">
+        Computer vision &amp; 3D perception for driving, robotics, and spatial scenes.
+      </h1>
+      <p class="hero-lead">
+        I’m Rut Patel. I build perception pipelines, measure what actually holds up on held-out
+        data, and ship production Go and AWS backend systems. Looking for full-time CV, ML, or SWE
+        roles starting mid-2027.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/projects">All Projects</a>
+        <a class="btn btn-outline" href="/experience">Experience &amp; Skills</a>
+      </div>
+
+      <!-- HAIRLINE METRICS STRIP -->
+      <div class="metrics-strip" aria-label="Selected project highlights">
+        {
+          headlineStats.map((stat) => (
+            <a class="metric-col" href={stat.href}>
+              <div class="metric-top">
+                <span class="metric-num">{stat.value}</span>
+                <span class="metric-src">{stat.source} ↗</span>
+              </div>
+              <p class="metric-desc">{stat.label}</p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- SELECTED WORK (TOP 3 FLAGSHIP PROJECTS ONLY) -->
+  <section id="selected-work" class="selected-section">
+    <div class="container">
+      <div class="section-bar">
+        <h2>Selected Work</h2>
+        <a class="section-all" href="/projects">View all {all.length} projects →</a>
+      </div>
+
+      <div class="work-list">
+        {
+          featured.map((p, idx) => (
+            <article class="work-row">
+              <div class="work-media-col">
+                <a
+                  class="work-media"
+                  href={hrefFor(p)}
+                  aria-label={`Read ${p.data.title} case study`}
+                >
+                  {p.data.cover && <Media {...p.data.cover} showCredit={false} eager={idx === 0} />}
+                </a>
+                {p.data.cover?.credit && (
+                  <p class="media-credit-line">
+                    {p.data.cover.creditHref ? (
+                      <a href={p.data.cover.creditHref} target="_blank" rel="noopener noreferrer">
+                        {p.data.cover.credit}
+                      </a>
+                    ) : (
+                      p.data.cover.credit
+                    )}
+                  </p>
+                )}
+              </div>
+
+              <div class="work-info">
+                <div class="work-meta">
+                  <span>{p.data.context}</span>
+                  <span>{p.data.period}</span>
+                </div>
+
+                <h3 class="work-title">
+                  <a href={hrefFor(p)}>{p.data.title}</a>
+                </h3>
+
+                <p class="work-desc">{p.data.blurb ?? p.data.summary}</p>
+
+                {p.data.metrics.length > 0 && (
+                  <dl class="work-stats">
+                    {p.data.metrics.slice(0, 3).map((m) => (
+                      <div>
+                        <dt>{m.value}</dt>
+                        <dd>{m.label}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
+                <div class="work-footer">
+                  <span class="work-stack">{p.data.tags.slice(0, 5).join(' · ')}</span>
+                  <a class="work-cta" href={hrefFor(p)}>
+                    Read case study →
+                  </a>
+                </div>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+
+      <!-- CLEAN DIRECTORY TO OTHER PAGES -->
+      <nav class="explore-grid" aria-label="Explore more sections">
+        <a class="explore-item" href="/projects">
+          <span class="mono-label">Projects ({all.length})</span>
+          <span class="explore-title">More CV, 3D &amp; AI systems →</span>
+          <span class="explore-sub">
+            SparseFusion3D (in progress), Production Visual Search, HybriDoc, ReachForge, and
+            from-scratch PyTorch models.
+          </span>
+        </a>
+
+        <a class="explore-item" href="/experience">
+          <span class="mono-label">Experience &amp; Skills</span>
+          <span class="explore-title">Industry engineering &amp; USC research →</span>
+          <span class="explore-sub">
+            Samtek (Go/GORM), USC Economics RA, Class Valuation (AWS), Iolite Softwares, technical
+            stack, and education.
+          </span>
+        </a>
+      </nav>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding: clamp(56px, 8vw, 108px) 0 clamp(40px, 5vw, 64px);
+  }
+
+  .hero-kicker {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-3);
+    margin: 0 0 20px;
+    letter-spacing: 0.02em;
+  }
+
+  .hero-title {
+    font-size: clamp(2.25rem, 4.8vw, 3.85rem);
+    font-weight: 600;
+    line-height: 1.07;
+    letter-spacing: -0.035em;
+    max-width: 22ch;
+    margin-bottom: 24px;
+  }
+
+  .hero-lead {
+    font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+    line-height: 1.65;
+    color: var(--text-2);
+    max-width: 60ch;
+    margin: 0 0 32px;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+
+  .hero-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    font-size: 0.92rem;
+    margin-left: 6px;
+  }
+
+  .copy-link {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .copy-link:hover {
+    color: var(--text);
+  }
+
+  /* HAIRLINE METRICS STRIP */
+  .metrics-strip {
+    margin-top: clamp(44px, 6vw, 72px);
+    padding: 26px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 36px;
+  }
+
+  .metric-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .metric-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .metric-num {
+    font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-src {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+
+  .metric-col:hover .metric-src {
+    color: var(--text);
+  }
+
+  .metric-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+
+  /* SELECTED WORK */
+  .selected-section {
+    padding: clamp(32px, 4vw, 56px) 0 clamp(48px, 6vw, 80px);
+  }
+
+  .section-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .section-bar h2 {
+    font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+    font-weight: 600;
+  }
+
+  .section-all {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-2);
+  }
+
+  .section-all:hover {
+    color: var(--text);
+  }
+
+  .work-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .work-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: center;
+    padding: clamp(32px, 4.5vw, 56px) 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .work-row:first-child {
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .work-media {
+    display: block;
+    transition: opacity 0.2s ease;
+  }
+
+  .work-media:hover {
+    opacity: 0.94;
+  }
+
+  .media-credit-line {
+    margin: 7px 0 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-3);
+  }
+
+  .media-credit-line a {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .media-credit-line a:hover {
+    color: var(--text-2);
+    border-bottom-color: var(--text-2);
+  }
+
+  .work-info {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .work-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  .work-title {
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    font-weight: 600;
+  }
+
+  .work-title a:hover {
+    color: var(--text-2);
+  }
+
+  .work-desc {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 0.97rem;
+    line-height: 1.68;
+  }
+
+  .work-stats {
+    margin: 4px 0;
+    padding: 14px 0;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .work-stats dt {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .work-stats dd {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--text-3);
+    line-height: 1.38;
+  }
+
+  .work-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    padding-top: 4px;
+  }
+
+  .work-stack {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+
+  .work-cta {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .work-cta:hover {
+    opacity: 0.72;
+  }
+
+  /* DIRECTORY LINKS */
+  .explore-grid {
+    margin-top: 40px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .explore-item {
+    padding: 32px 28px 32px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .explore-item:nth-child(2) {
+    padding-left: 36px;
+    padding-right: 0;
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .explore-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  .explore-item:hover .explore-title {
+    opacity: 0.78;
+  }
+
+  .explore-sub {
+    font-size: 0.92rem;
+    color: var(--text-2);
+    line-height: 1.55;
+    max-width: 48ch;
+  }
+
+  @media (max-width: 1024px) {
+    .metrics-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .work-row {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .metrics-strip,
+    .explore-grid {
+      grid-template-columns: 1fr;
+    }
+    .explore-item,
+    .explore-item:nth-child(2) {
+      padding: 24px 0;
+      border-left: 0;
+    }
+    .work-stats {
+      grid-template-columns: 1fr;
+    }
+    .hero-links {
+      margin-left: 0;
+    }
+  }
+</style>

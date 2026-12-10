@@ -1,0 +1,282 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, education, courses } from '../data/site';
+---
+
+<Base
+  title="About"
+  description="About Rut Patel: background, education, USC graduate coursework, and work authorization."
+>
+  <section class="page-head">
+    <div class="container">
+      <p class="mono-label">Background</p>
+      <h1>About</h1>
+    </div>
+  </section>
+
+  <section class="about-body">
+    <div class="container about-grid">
+      <div class="about-main">
+        <div class="prose-block">
+          <p class="lead">
+            I’m an MS CS student at the University of Southern California (graduating May 2027),
+            focused on computer vision for driving, robotics, and 3D scenes, backed by three
+            software and data engineering internships.
+          </p>
+          <p>
+            Before USC I studied information and communication technology at Pandit Deendayal Energy
+            University in Gujarat, India (GPA 9.76/10). There I worked on machine learning projects,
+            competed in hackathons (finalist at Odoo Combat out of 600+ teams, and at SSIP 2.0,
+            which earned a university innovation grant), and chaired the IEEE Computational
+            Intelligence Society student chapter, where I taught an ML workshop and led a 20+ member
+            team.
+          </p>
+          <p>
+            My internships pulled me into backend and cloud infrastructure: Go access-governance
+            search at Samtek, AWS Batch and Bedrock pipelines at Class Valuation, and production
+            visual trademark search plus .NET Core APIs at Iolite Softwares.
+          </p>
+          <p>
+            At USC I’ve leaned back into perception for robots and vehicles, where a wrong answer
+            has physical consequences and evaluation discipline matters. Across my projects I care
+            about frozen validation protocols, honest caveats, and reporting what didn’t work.
+          </p>
+        </div>
+
+        <div class="course-block">
+          <h2>USC Graduate Coursework</h2>
+          <div class="course-grid">
+            {
+              courses.map((c) => (
+                <div class="course-row">
+                  <span class="course-code">{c.code}</span>
+                  <span class="course-name">{c.name}</span>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+
+      <aside class="about-side">
+        <figure class="portrait-wrap">
+          <img
+            src="/media/rut-portrait.jpg"
+            alt="Rut Patel smiling with a coffee on a pedestrian bridge by the water at dusk."
+            loading="eager"
+            decoding="async"
+          />
+        </figure>
+
+        <div class="side-block">
+          <div class="mono-label">Education</div>
+          <div class="edu-stack">
+            {
+              education.map((e) => (
+                <div class="edu-item">
+                  <strong>{e.school}</strong>
+                  <div class="edu-deg">{e.degree}</div>
+                  <div class="edu-meta">
+                    {e.detail} · {e.period}
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="side-block">
+          <div class="mono-label">Work Authorization</div>
+          <p class="side-text">
+            F-1 student, eligible for up to <strong>3 years of US work authorization</strong>{' '}
+            through OPT and the 24-month STEM OPT extension; H-1B sponsorship required longer term.
+          </p>
+        </div>
+
+        <div class="side-block">
+          <div class="mono-label">Contact</div>
+          <p class="side-text">
+            Based in {site.location}. Best way to reach me is email:
+            <span class="email-mono">{site.email}</span>
+          </p>
+          <div class="side-actions">
+            <button type="button" class="btn btn-primary" data-copy-email={site.email}>
+              <span data-copy-label>Copy Email</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-head {
+    padding: clamp(44px, 6vw, 80px) 0 28px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .page-head h1 {
+    font-size: clamp(2.1rem, 4vw, 3.2rem);
+    margin-top: 10px;
+  }
+
+  .about-body {
+    padding: clamp(32px, 5vw, 56px) 0 64px;
+  }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.9fr);
+    gap: clamp(36px, 5vw, 80px);
+    align-items: start;
+  }
+
+  .prose-block p {
+    font-size: 1.02rem;
+    line-height: 1.75;
+    color: var(--text-2);
+    max-width: 64ch;
+  }
+
+  .prose-block .lead {
+    font-size: 1.15rem;
+    color: var(--text);
+    line-height: 1.6;
+    margin-bottom: 1.4rem;
+  }
+
+  .course-block {
+    margin-top: 44px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+
+  .course-block h2 {
+    font-size: 1.25rem;
+    margin-bottom: 20px;
+  }
+
+  .course-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 32px;
+  }
+
+  .course-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .course-code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  .course-name {
+    font-size: 0.95rem;
+    color: var(--text);
+  }
+
+  .about-side {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .portrait-wrap {
+    margin: 0 0 28px;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #0a0a0e;
+    aspect-ratio: 4 / 5;
+    max-width: 380px;
+  }
+
+  .portrait-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 34%;
+  }
+
+  .side-block {
+    padding: 24px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .side-block .mono-label {
+    margin-bottom: 12px;
+  }
+
+  .edu-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .edu-item strong {
+    display: block;
+    font-size: 1rem;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .edu-deg {
+    font-size: 0.92rem;
+    color: var(--text-2);
+  }
+
+  .edu-meta {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-3);
+    margin-top: 4px;
+  }
+
+  .side-text {
+    font-size: 0.94rem;
+    color: var(--text-2);
+    line-height: 1.65;
+    margin: 0;
+  }
+
+  .side-text strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .email-mono {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: var(--text);
+    margin-top: 6px;
+  }
+
+  .side-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+    .portrait-wrap {
+      max-width: 340px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .course-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
