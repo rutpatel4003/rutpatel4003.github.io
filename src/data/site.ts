@@ -197,7 +197,7 @@ export const education = [
   {
     school: 'University of Southern California',
     degree: 'Master of Science in Computer Science',
-    detail: 'GPA 3.6 / 4.0',
+    detail: 'GPA 3.73 / 4.0',
     period: 'Expected May 2027',
     location: 'Los Angeles, CA',
   },
