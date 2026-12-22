@@ -98,7 +98,7 @@ export const experience: Job[] = [
   {
     role: 'Data Engineer Intern',
     org: 'Class Valuation',
-    place: 'Troy, MI',
+    place: 'Remote',
     period: 'Jan - Jul 2025',
     type: 'industry',
     summary:
